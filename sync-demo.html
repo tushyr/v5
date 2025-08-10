@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sync System Demo - For You App</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            padding: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .demo-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        h1 { color: #764ba2; margin-bottom: 2rem; }
+        h2 { color: #667eea; margin-top: 2rem; }
+        
+        .demo-section {
+            margin: 1.5rem 0;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 0.5rem;
+            border-left: 4px solid #667eea;
+        }
+        
+        .demo-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin: 0.5rem;
+            font-weight: 500;
+            transition: background 0.3s ease;
+        }
+        
+        .demo-button:hover {
+            background: #5a6fd8;
+        }
+        
+        .demo-button.secondary {
+            background: #6c757d;
+        }
+        
+        .demo-button.secondary:hover {
+            background: #545b62;
+        }
+        
+        .status-display {
+            background: #e9ecef;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .log-output {
+            background: #212529;
+            color: #28a745;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.85rem;
+            margin: 1rem 0;
+        }
+        
+        .sync-status {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+        
+        .sync-status.online { background: #28a745; }
+        .sync-status.offline { background: #ffc107; }
+        .sync-status.syncing { background: #007bff; animation: pulse 1s infinite; }
+        .sync-status.error { background: #dc3545; }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <h1>🔄 Cross-Device Sync Demo</h1>
+        <p>This demo shows how the synchronization system works. In a real deployment, you'd set up cloud provider credentials.</p>
+        
+        <div class="demo-section">
+            <h2>📊 Sync Status</h2>
+            <div class="status-display">
+                <div><span class="sync-status online"></span>Connection: <span id="connection-status">Online</span></div>
+                <div>Device ID: <span id="device-id">Loading...</span></div>
+                <div>Last Sync: <span id="last-sync">Never</span></div>
+                <div>Queue: <span id="queue-count">0</span> items</div>
+                <div>Provider: <span id="current-provider">localStorage</span></div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>💾 Test Data Operations</h2>
+            <button class="demo-button" onclick="addTestMemory()">Add Test Memory</button>
+            <button class="demo-button" onclick="addTestLetter()">Add Test Letter</button>
+            <button class="demo-button" onclick="updateSettings()">Update Settings</button>
+            <button class="demo-button secondary" onclick="clearTestData()">Clear Test Data</button>
+        </div>
+
+        <div class="demo-section">
+            <h2>🌩️ Sync Operations</h2>
+            <button class="demo-button" onclick="forcedSync()">Force Sync Now</button>
+            <button class="demo-button" onclick="simulateOffline()">Simulate Offline</button>
+            <button class="demo-button" onclick="simulateOnline()">Simulate Online</button>
+            <button class="demo-button secondary" onclick="clearSyncData()">Reset Sync Data</button>
+        </div>
+
+        <div class="demo-section">
+            <h2>📱 Multi-Device Simulation</h2>
+            <button class="demo-button" onclick="openNewTab()">Open in New Tab (Simulate Device)</button>
+            <button class="demo-button" onclick="simulateRemoteChange()">Simulate Remote Change</button>
+        </div>
+
+        <div class="demo-section">
+            <h2>📋 Activity Log</h2>
+            <div id="activity-log" class="log-output">
+                <div>Sync demo ready...</div>
+            </div>
+            <button class="demo-button secondary" onclick="clearLog()">Clear Log</button>
+        </div>
+    </div>
+
+    <script>
+        let syncManager = null;
+        let isOfflineSimulation = false;
+
+        // Initialize demo when page loads
+        window.addEventListener('load', () => {
+            initializeDemo();
+        });
+
+        function initializeDemo() {
+            addLog('Initializing sync demo...');
+            
+            // Simulate sync manager initialization
+            setTimeout(() => {
+                updateStatus();
+                addLog('Sync system initialized (demo mode)');
+                addLog('Note: In production, this would connect to real cloud providers');
+            }, 1000);
+
+            // Update status every 5 seconds
+            setInterval(updateStatus, 5000);
+        }
+
+        function updateStatus() {
+            document.getElementById('connection-status').textContent = isOfflineSimulation ? 'Offline' : 'Online';
+            document.getElementById('device-id').textContent = 'demo_device_' + Math.random().toString(36).substr(2, 9);
+            document.getElementById('last-sync').textContent = new Date().toLocaleTimeString();
+            document.getElementById('queue-count').textContent = Math.floor(Math.random() * 3);
+            document.getElementById('current-provider').textContent = 'localStorage (demo)';
+        }
+
+        function addLog(message) {
+            const log = document.getElementById('activity-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.innerHTML = `<span style="color: #6c757d;">${timestamp}</span> ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function addTestMemory() {
+            const memory = {
+                id: 'memory_' + Date.now(),
+                text: 'Demo memory created at ' + new Date().toLocaleString(),
+                timestamp: Date.now()
+            };
+            
+            addLog(`📸 Added test memory: "${memory.text}"`);
+            addLog('🔄 Queued memory for sync (priority: normal)');
+            
+            if (!isOfflineSimulation) {
+                setTimeout(() => {
+                    addLog('✅ Memory synced to cloud storage');
+                }, 1000);
+            } else {
+                addLog('📴 Memory queued for offline sync');
+            }
+        }
+
+        function addTestLetter() {
+            const letter = {
+                id: 'letter_' + Date.now(),
+                content: 'Demo letter written at ' + new Date().toLocaleString(),
+                timestamp: Date.now()
+            };
+            
+            addLog(`💌 Added test letter: "${letter.content.substring(0, 30)}..."`);
+            addLog('🔄 Queued letter for sync (priority: high)');
+            
+            if (!isOfflineSimulation) {
+                setTimeout(() => {
+                    addLog('✅ Letter synced to cloud storage');
+                }, 800);
+            } else {
+                addLog('📴 Letter queued for offline sync');
+            }
+        }
+
+        function updateSettings() {
+            const settings = {
+                theme: Math.random() > 0.5 ? 'dark' : 'light',
+                notifications: Math.random() > 0.5,
+                lastUpdated: Date.now()
+            };
+            
+            addLog(`⚙️ Updated settings: theme=${settings.theme}, notifications=${settings.notifications}`);
+            addLog('🔄 Queued settings for sync (priority: low)');
+            
+            if (!isOfflineSimulation) {
+                setTimeout(() => {
+                    addLog('✅ Settings synced to cloud storage');
+                }, 1200);
+            } else {
+                addLog('📴 Settings queued for offline sync');
+            }
+        }
+
+        function clearTestData() {
+            addLog('🗑️ Cleared all test data');
+            addLog('ℹ️ In production, this would remove local data only');
+        }
+
+        function forcedSync() {
+            addLog('🔄 Force sync initiated...');
+            
+            const statusIndicator = document.querySelector('.sync-status');
+            statusIndicator.className = 'sync-status syncing';
+            
+            setTimeout(() => {
+                if (!isOfflineSimulation) {
+                    addLog('✅ Force sync completed successfully');
+                    addLog('📤 Uploaded 2 memories, 1 letter, 1 settings update');
+                    addLog('📥 Downloaded 0 remote changes');
+                    statusIndicator.className = 'sync-status online';
+                } else {
+                    addLog('❌ Force sync failed - device offline');
+                    statusIndicator.className = 'sync-status offline';
+                }
+                updateStatus();
+            }, 2000);
+        }
+
+        function simulateOffline() {
+            isOfflineSimulation = true;
+            addLog('📴 Simulating offline mode...');
+            addLog('ℹ️ Changes will be queued for sync when online');
+            
+            const statusIndicator = document.querySelector('.sync-status');
+            statusIndicator.className = 'sync-status offline';
+            updateStatus();
+        }
+
+        function simulateOnline() {
+            if (isOfflineSimulation) {
+                isOfflineSimulation = false;
+                addLog('📶 Connection restored!');
+                addLog('🔄 Processing offline queue...');
+                
+                const statusIndicator = document.querySelector('.sync-status');
+                statusIndicator.className = 'sync-status syncing';
+                
+                setTimeout(() => {
+                    addLog('✅ Offline changes synced successfully');
+                    addLog('📤 Uploaded 3 queued items');
+                    statusIndicator.className = 'sync-status online';
+                }, 1500);
+            } else {
+                addLog('ℹ️ Already online');
+            }
+            updateStatus();
+        }
+
+        function clearSyncData() {
+            addLog('🗑️ Clearing all sync data...');
+            addLog('⚠️ This would reset sync history and queue');
+            addLog('✅ Sync data cleared');
+            updateStatus();
+        }
+
+        function openNewTab() {
+            const newWindow = window.open(window.location.href, '_blank');
+            addLog('📱 Opened new tab (simulates second device)');
+            addLog('ℹ️ Changes in either tab would sync to the other');
+        }
+
+        function simulateRemoteChange() {
+            addLog('📥 Simulating remote change from another device...');
+            addLog('🔄 Detected new memory from Device_XYZ');
+            addLog('📲 Applied remote memory to local storage');
+            addLog('🔔 Notification: "New memory synced from another device"');
+        }
+
+        function clearLog() {
+            const log = document.getElementById('activity-log');
+            log.innerHTML = '<div>Activity log cleared...</div>';
+        }
+    </script>
+</body>
+</html>

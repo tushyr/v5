@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+        />
+        <title>For You</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@400;700&family=Caveat:wght@400;700&display=swap"
+            rel="stylesheet"
+        />
+        <script>
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            letter: ["Caveat", "cursive"],
+                        },
+                    },
+                },
+            };
+        </script>
+        <script src="config.js"></script>
+        <script
+            src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.6.2/dist/dotlottie-wc.js"
+            type="module"
+        ></script>
+        
+        <!-- Enhanced App Modules -->
+        <script src="src/core/state-manager.js"></script>
+        <script src="src/modules/memory.js"></script>
+        <script src="src/modules/letters.js"></script>
+        <script src="src/ui/transitions.js"></script>
+        <script src="src/ui/gestures.js"></script>
+        <script src="src/ui/progressive-loading.js"></script>
+        <script src="src/core/app.js"></script>
+        
+        <link rel="stylesheet" href="styles.css" />
+        
+        <!-- PWA Manifest -->
+        <link rel="manifest" href="manifest.json">
+        
+        <!-- PWA Meta Tags -->
+        <meta name="theme-color" content="#87CEEB">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="For You">
+        
+        <!-- PWA Icons -->
+        <link rel="apple-touch-icon" href="resources/icons/icon-192.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="resources/icons/icon-192.png">
+        <link rel="icon" type="image/png" sizes="512x512" href="resources/icons/icon-512.png">
+        
+        <!-- Service Worker Registration -->
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('service-worker.js')
+                        .then((registration) => {
+                            console.log('SW registered: ', registration);
+                        })
+                        .catch((registrationError) => {
+                            console.log('SW registration failed: ', registrationError);
+                        });
+                });
+            }
+        </script>
+    </head>
+    <body class="bg-blue-200 dark:bg-gray-950">
+        <!-- Kitty Guide -->
+        <div id="kitty-guide">
+            <button
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 focus:outline-none rounded-lg transition-colors"
+            >
+                <img
+                    src="resources/icons/origami.svg"
+                    alt="Guide"
+                    class="w-5 h-5 sm:w-6 sm:h-6"
+                />
+            </button>
+            <div id="guide-popup" class="glass-ui">
+                <h4 class="font-bold mb-2">Features Guide</h4>
+                <ul class="list-disc list-inside space-y-1">
+                    <li><b>Memory Lane:</b> Top-right arrows switch modes.</li>
+                    <li><b>Dark Mode:</b> Sun/moon icon toggles theme.</li>
+                    <li>
+                        <b>Letters & Bottles:</b> Bottom-right icons for
+                        messages.
+                    </li>
+                    <li>
+                        <b>Constellations:</b> Star icon draws in clear night
+                        sky.
+                    </li>
+                    <li><b>Music:</b> Speaker icon toggles sound.</li>
+                    <li><b>Goodnight:</b> Moon icon for bedtime.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- UI Buttons -->
+        <div
+            class="fixed top-2 right-2 sm:top-4 sm:right-4 z-40 flex items-center space-x-1 sm:space-x-2"
+        >
+            <button
+                id="memory-mode-toggle"
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 focus:outline-none rounded-lg transition-colors"
+                title="Toggle Memory Lane"
+            >
+                <svg
+                    id="random-icon"
+                    class="w-5 h-5 sm:w-6 sm:h-6"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 9l-7 7-7-7"
+                    />
+                </svg>
+                <svg
+                    id="story-icon"
+                    class="w-5 h-5 sm:w-6 sm:h-6 hidden"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M5 12h14M12 5l7 7-7 7"
+                    />
+                </svg>
+            </button>
+            <button
+                id="theme-toggle"
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 focus:outline-none rounded-lg transition-colors"
+            >
+                <img
+                    id="theme-toggle-icon"
+                    src="resources/icons/when_dark_mode.svg"
+                    alt="Toggle Theme"
+                    class="w-5 h-5 sm:w-6 sm:h-6"
+                />
+            </button>
+        </div>
+
+        <!-- Corner Buttons -->
+        <div
+            class="fixed bottom-2 left-2 sm:bottom-4 sm:left-4 z-40 flex flex-col sm:flex-row items-center space-y-1 space-x-0 sm:space-y-0 sm:space-x-2"
+        >
+            <button
+                id="constellation-toggle"
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 transition-transform hover:scale-110 rounded-lg hidden"
+                title="Draw Constellations"
+            >
+                <svg
+                    class="w-5 h-5 sm:w-6 sm:h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M5 3v4M3 5h4M6.5 17.5l-2 2M19.5 4.5l-2 2M12 2v2M12 20v2M4.5 19.5l2-2M17.5 6.5l2-2M2 12h2M20 12h2M6.5 6.5l-2-2M19.5 17.5l-2-2"
+                    ></path>
+                </svg>
+            </button>
+            <button
+                id="goodnight-button"
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 transition-transform hover:scale-110 rounded-lg"
+                title="Goodnight"
+            >
+                <img
+                    src="resources/icons/goodnight_button.svg"
+                    alt="Goodnight"
+                    class="h-5 w-5 sm:h-6 sm:w-6"
+                />
+            </button>
+            <button
+                id="music-toggle"
+                type="button"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 transition-transform hover:scale-110 rounded-lg"
+            >
+                <svg
+                    id="sound-on-icon"
+                    class="h-5 w-5 sm:h-6 sm:w-6 hidden"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+                    ></path>
+                </svg>
+                <svg
+                    id="sound-off-icon"
+                    class="h-5 w-5 sm:h-6 sm:w-6"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
+                    ></path>
+                </svg>
+            </button>
+        </div>
+
+        <div
+            class="fixed bottom-2 right-2 sm:bottom-4 sm:right-4 z-40 flex flex-col sm:flex-row items-center space-y-1 space-x-0 sm:space-y-0 sm:space-x-2"
+        >
+            <button
+                id="open-letter-modal"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 transition-transform hover:scale-110 rounded-lg"
+            >
+                <div class="relative">
+                    <dotlottie-wc
+                        id="weather-animation"
+                        src="https://lottie.host/2b4a6473-7f7b-4308-ae46-2580aa076aa8/xjTnIAOuwk.lottie"
+                        style="width: 40px; height: 40px; display: block"
+                        class="w-10 h-10 sm:w-12 sm:h-12"
+                        speed="1"
+                        autoplay
+                        loop
+                    ></dotlottie-wc>
+                    <div
+                        id="letter-notification-dot"
+                        class="notification-dot hidden"
+                    ></div>
+                </div>
+            </button>
+            <button
+                id="open-bottle-modal"
+                class="ui-button text-gray-800 dark:text-gray-200 hover:bg-gray-500/20 dark:hover:bg-white/20 transition-transform hover:scale-110 rounded-lg"
+            >
+                <div class="relative">
+                    <img
+                        src="resources/icons/bottle.svg"
+                        alt="Bottles"
+                        class="w-5 h-5 sm:w-6 sm:h-6"
+                    />
+                    <div
+                        id="bottle-notification-dot"
+                        class="notification-dot hidden"
+                    ></div>
+                </div>
+            </button>
+        </div>
+
+        <div
+            id="weather-status"
+            class="fixed left-0 right-0 text-center z-40 text-gray-800 dark:text-gray-200 font-handwriting pointer-events-none"
+        ></div>
+
+        <canvas id="animated-bg"></canvas>
+        <canvas id="clouds-overlay"></canvas>
+        <canvas id="lightning-overlay"></canvas>
+        <canvas id="weather-overlay"></canvas>
+        <canvas id="constellation-overlay"></canvas>
+        <div id="goodnight-overlay">
+            <p id="goodnight-text" class="overlay-text">goodnight</p>
+        </div>
+
+        <div class="content-wrapper">
+            <div class="w-full max-w-xs sm:max-w-sm md:max-w-lg text-center relative">
+                <button
+                    id="prev-memory"
+                    class="memory-arrow text-white/70 hover:text-white"
+                >
+                    <svg
+                        class="w-6 h-6 sm:w-8 sm:h-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M15 19l-7-7 7-7"
+                        />
+                    </svg>
+                </button>
+                <button
+                    id="next-memory"
+                    class="memory-arrow text-white/70 hover:text-white"
+                >
+                    <svg
+                        class="w-6 h-6 sm:w-8 sm:h-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M9 5l7 7-7 7"
+                        />
+                    </svg>
+                </button>
+
+                <div class="glass-ui rounded-2xl p-3 sm:p-4 interactive-glass">
+                    <h1
+                        class="text-xl sm:text-2xl md:text-4xl lg:text-5xl text-gray-900 dark:text-gray-100 font-handwriting mb-2 sm:mb-4 md:mb-8"
+                    >
+                        For Jane Doe &lt;3
+                    </h1>
+                    <div
+                        id="gif-container"
+                        class="w-full max-w-xs sm:max-w-md mx-auto my-1 sm:my-4 md:my-8 bg-transparent rounded-lg flex items-center justify-center"
+                    >
+                        <img
+                            id="changing-gif"
+                            src=""
+                            alt="A special memory"
+                            class="max-h-full max-w-full rounded-lg object-contain"
+                        />
+                    </div>
+                    <div id="text-container">
+                        <p
+                            id="changing-text"
+                            class="text-xs sm:text-sm md:text-lg lg:text-xl text-gray-800 dark:text-gray-200 leading-relaxed px-1 sm:px-2"
+                        ></p>
+                    </div>
+                    <div class="mt-1 sm:mt-4 md:mt-8 space-y-1">
+                        <p
+                            id="timer"
+                            class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 px-1 sm:px-2"
+                        ></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Letter Modal -->
+        <div
+            id="letter-modal"
+            class="modal hidden fixed inset-0 flex items-center justify-center z-50 p-2 sm:p-4"
+        >
+            <div
+                class="glass-ui rounded-2xl shadow-2xl modal-content flex flex-col md:flex-row overflow-hidden"
+            >
+                <div
+                    class="w-full md:w-1/3 modal-sidebar flex flex-col border-b md:border-b-0 md:border-r border-white/20"
+                >
+                    <div
+                        class="p-2 sm:p-4 border-b border-white/20 flex-shrink-0"
+                    >
+                        <h4
+                            class="text-sm sm:text-lg font-semibold text-gray-800 dark:text-gray-100 mb-1 sm:mb-2 font-handwriting"
+                        >
+                            New Entry
+                        </h4>
+                        <textarea
+                            id="letter-textarea"
+                            class="mobile-textarea-compact w-full p-2 border rounded-lg bg-white/20 dark:bg-black/20 border-white/30 dark:border-white/10 text-gray-800 dark:text-gray-100 font-letter placeholder-gray-600 dark:placeholder-gray-400"
+                            placeholder="Write your thoughts..."
+                            rows="3"
+                        ></textarea>
+                        <button
+                            id="save-letter-button"
+                            class="mobile-btn-compact mt-1 sm:mt-2 w-full bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg"
+                        >
+                            Save Letter
+                        </button>
+                    </div>
+                    <div
+                        class="flex-grow overflow-y-auto p-2 sm:p-4 mobile-scroll"
+                    >
+                        <h4
+                            class="text-sm sm:text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2 sm:mb-3 font-handwriting"
+                        >
+                            Past Letters
+                        </h4>
+                        <div
+                            id="past-letters-container"
+                            class="space-y-2"
+                        ></div>
+                    </div>
+                </div>
+                <div
+                    class="w-full md:w-2/3 modal-main flex flex-col p-3 sm:p-6 relative"
+                >
+                    <button
+                        id="close-letter-modal"
+                        class="close-btn absolute top-2 right-2 sm:top-4 sm:right-4 text-gray-800 dark:text-gray-100 hover:text-black dark:hover:text-white text-xl sm:text-2xl"
+                    >
+                        &times;
+                    </button>
+                    <div
+                        id="letter-reading-pane"
+                        class="flex-grow overflow-y-auto font-letter text-lg sm:text-xl text-gray-800 dark:text-gray-100 leading-relaxed mobile-scroll mt-8 sm:mt-0"
+                    ></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottle Modal -->
+        <div
+            id="bottle-modal"
+            class="modal hidden fixed inset-0 flex items-center justify-center z-50 p-2 sm:p-4"
+        >
+            <div
+                class="glass-ui rounded-2xl shadow-2xl modal-content flex flex-col md:flex-row overflow-hidden"
+            >
+                <div
+                    class="w-full md:w-1/3 modal-sidebar flex flex-col border-b md:border-b-0 md:border-r border-white/20"
+                >
+                    <div
+                        class="p-2 sm:p-4 border-b border-white/20 flex-shrink-0"
+                    >
+                        <h4
+                            class="text-sm sm:text-lg font-semibold text-gray-800 dark:text-gray-100 mb-1 sm:mb-2 font-handwriting"
+                        >
+                            Message in a Bottle
+                        </h4>
+                        <textarea
+                            id="bottle-textarea"
+                            class="mobile-textarea-compact w-full p-2 border rounded-lg bg-white/20 dark:bg-black/20 border-white/30 dark:border-white/10 text-gray-800 dark:text-gray-100 font-letter placeholder-gray-600 dark:placeholder-gray-400"
+                            placeholder="A message for the future..."
+                            rows="2"
+                        ></textarea>
+                        <label
+                            for="unlock-date"
+                            class="text-xs sm:text-sm text-gray-700 dark:text-gray-300 mt-1 block"
+                            >Unlock on:</label
+                        >
+                        <input
+                            type="date"
+                            id="unlock-date"
+                            class="w-full p-1 sm:p-2 border rounded-lg bg-white/20 dark:bg-black/20 border-white/30 dark:border-white/10 text-gray-800 dark:text-gray-100 text-sm"
+                        />
+                        <button
+                            id="save-bottle-button"
+                            class="mobile-btn-compact mt-1 sm:mt-2 w-full bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg"
+                        >
+                            Seal the Bottle
+                        </button>
+                    </div>
+                    <div
+                        class="flex-grow overflow-y-auto p-2 sm:p-4 mobile-scroll"
+                    >
+                        <h4
+                            class="text-sm sm:text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2 sm:mb-3 font-handwriting"
+                        >
+                            Bottles at Sea
+                        </h4>
+                        <div
+                            id="past-bottles-container"
+                            class="space-y-2"
+                        ></div>
+                    </div>
+                </div>
+                <div
+                    class="w-full md:w-2/3 modal-main flex flex-col p-3 sm:p-6 relative"
+                >
+                    <button
+                        id="close-bottle-modal"
+                        class="close-btn absolute top-2 right-2 sm:top-4 sm:right-4 text-gray-800 dark:text-gray-100 hover:text-black dark:hover:text-white text-xl sm:text-2xl"
+                    >
+                        &times;
+                    </button>
+                    <div
+                        id="bottle-reading-pane"
+                        class="flex-grow overflow-y-auto font-letter text-lg sm:text-xl text-gray-800 dark:text-gray-100 leading-relaxed mobile-scroll mt-8 sm:mt-0"
+                    ></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Full-screen Letter View Modal -->
+        <div id="letter-fullscreen-modal" class="letter-fullscreen-modal">
+            <div class="letter-fullscreen-content">
+                <button id="letter-fullscreen-close" class="letter-fullscreen-close">
+                    ×
+                </button>
+                <div class="letter-fullscreen-header">
+                    <div id="letter-fullscreen-date" class="letter-fullscreen-date"></div>
+                    <h3 id="letter-fullscreen-title" class="text-xl font-semibold font-handwriting">Letter</h3>
+                </div>
+                <div id="letter-fullscreen-text" class="letter-fullscreen-text"></div>
+            </div>
+        </div>
+
+        <!-- Audio Player -->
+        <audio id="background-music"></audio>
+
+        <!-- Zero-Config Automatic Sync -->
+        <script type="module" src="src/sync/zero-config-sync.js"></script>
+        
+        <!-- Real Cloud Storage Integration -->
+        <script type="module" src="src/sync/cloud-providers.js"></script>
+        <script type="module" src="src/sync/sync-manager.js"></script>
+        <script type="module" src="src/ui/sync-ui.js"></script>
+
+        <script src="script.js"></script>
+    </body>
+</html>
